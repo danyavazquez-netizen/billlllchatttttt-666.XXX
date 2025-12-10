@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>⚠️ BILL CIPHER OS v7.0 ⚠️</title>
+    
+    <link rel="preload" as="style" crossorigin href="https://fontsapi.zeoseven.com/437/main/result.css" onload="this.rel='stylesheet'" onerror="this.href='https://fontsapi-storage.zeoseven.com/437/main/result.css'" />
+    <noscript><link rel="stylesheet" href="https://fontsapi.zeoseven.com/437/main/result.css" /></noscript>
+
+    <style>
+        :root {
+            --bill-yellow: #F2C643;
+            --bill-glow: #ffea00;
+            --bill-black: #050505;
+            --deep-red: #ff0000;
+            --void-bg: #000000;
+            --font-pixel: "Huiwen-MinchoGBK", 'Courier New', monospace;
+            --font-bill: "Huiwen-MinchoGBK", 'Comic Sans MS', sans-serif;
+            --font-ui: "Huiwen-MinchoGBK", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --safe-top: env(safe-area-inset-top);
+            --safe-bottom: env(safe-area-inset-bottom);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--void-bg);
+            color: #ccc;
+            font-family: var(--font-pixel);
+            height: 100dvh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            text-shadow: 0 0 1px rgba(255, 215, 0, 0.3);
+        }
+
+        /* --- GLOBAL FX: CRT & NOISE --- */
+        .crt-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9990;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
+            background-size: 100% 4px;
+            animation: scanline 10s linear infinite;
+        }
+        .noise-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9991;
+            opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            animation: staticNoise 0.5s steps(5) infinite;
+        }
+        @keyframes scanline { 0% { background-position: 0 0; } 100% { background-position: 0 100%; } }
+        @keyframes staticNoise { 0% { transform: translate(0,0); } 100% { transform: translate(-10px, 10px); } }
+
+        /* --- PUNISHMENTS --- */
+        body.punish-bw { filter: grayscale(100%) contrast(1.2); }
+        body.punish-invert { filter: invert(100%); }
+        body.punish-blur { filter: blur(4px); }
+        body.punish-flip { transform: rotate(180deg); }
+        body.punish-shake { animation: shake 0.1s infinite; }
+        @keyframes shake { 0% { transform: translate(2px, 2px); } 25% { transform: translate(-2px, -3px); } 50% { transform: translate(4px, 3px); } 75% { transform: translate(-4px, 2px); } 100% { transform: translate(2px, -3px); } }
+        
+        /* Win Rage */
+        @keyframes rage-flash { 0%, 100% { background-color: var(--void-bg); } 50% { background-color: #500; } }
+        body.win-rage { animation: rage-flash 0.1s infinite; }
+
+        /* Background Layer */
+        #bg-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; opacity: 0.3; pointer-events: none; z-index: 0; transition: background-image 0.5s ease; }
+
+        /* UI Components */
+        .watermark { position: fixed; top: calc(var(--safe-top) + 8px); width: 100%; text-align: center; color: var(--deep-red); font-weight: bold; font-size: 0.65em; z-index: 3000; pointer-events: none; text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 0 8px red; animation: float-text 4s ease-in-out infinite; background: rgba(0,0,0,0.4); padding: 2px 0; backdrop-filter: blur(2px); }
+        @keyframes float-text { 0%, 100% { transform: translateY(0); opacity: 0.8; } 50% { transform: translateY(3px); opacity: 1; } }
+
+        /* Top Toolbar */
+        .top-bar { position: absolute; top: 0; left: 0; width: 100%; padding-top: calc(var(--safe-top) + 35px); padding-bottom: 10px; padding-right: 15px; display: flex; justify-content: flex-end; gap: 10px; align-items: center; z-index: 2000; background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0) 100%); pointer-events: none; }
+        .nav-btn { pointer-events: auto; background: rgba(10, 10, 10, 0.8); border: 1px solid #444; color: #bbb; height: 40px; min-width: 40px; padding: 0 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 6px; transition: all 0.2s; font-family: var(--font-ui); font-size: 0.85em; backdrop-filter: blur(4px); position: relative; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .nav-btn:hover { border-color: var(--bill-yellow); color: #fff; box-shadow: 0 0 10px rgba(242, 198, 67, 0.2); }
+        .nav-btn:active { transform: scale(0.95); background: #222; }
+        .nav-btn.danger { border-color: #522; color: #d55; }
+        .nav-btn svg { width: 16px; height: 16px; fill: currentColor; }
+        .badge { position: absolute; top: -3px; right: -3px; width: 8px; height: 8px; background: red; border-radius: 50%; display: none; box-shadow: 0 0 5px red; }
+
+        /* Chat Area */
+        #chat-container { flex: 1; width: 100%; max-width: 800px; overflow-y: auto; padding: 15px; padding-top: 90px; display: flex; flex-direction: column; gap: 20px; scrollbar-width: none; padding-bottom: 220px; -webkit-overflow-scrolling: touch; z-index: 10; scroll-behavior: smooth; }
+        #chat-container::-webkit-scrollbar { display: none; }
+        
+        .message { padding: 12px 16px; position: relative; max-width: 88%; line-height: 1.6; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); word-wrap: break-word; font-size: 1.05em; }
+        @keyframes popIn { from { transform: scale(0.9) translateY(10px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+        
+        .user-msg { align-self: flex-end; background: #0a0a0a; color: #fff; font-family: var(--font-ui); border-radius: 18px 18px 4px 18px; border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 4px 15px rgba(0,0,0,0.5); margin-right: 5px; }
+        
+        .bill-msg { align-self: flex-start; background: var(--bill-yellow); color: black; border: 3px solid black; font-family: var(--font-bill); font-weight: bold; border-radius: 18px 18px 18px 4px; transform: rotate(-1deg); box-shadow: 6px 6px 0 rgba(0,0,0,0.8); margin-left: 5px; position: relative; }
+        .bill-msg::after { content:''; position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(rgba(255,255,255,0.4), transparent 60%); pointer-events:none; border-radius: inherit; }
+        
+        .msg-header { font-family: 'Impact', sans-serif; text-transform: uppercase; font-size: 0.7em; letter-spacing: 1px; border-bottom: 2px solid black; margin-bottom: 8px; padding-bottom: 4px; display: flex; justify-content: space-between; opacity: 0.8; }
+        .del-btn { position: absolute; bottom: -24px; right: 0; opacity: 0; background: none; border: none; color: #666; cursor: pointer; font-size: 12px; padding: 5px; transition: 0.2s; }
+        .message:hover .del-btn { opacity: 1; color: var(--deep-red); }
+
+        /* Bottom Status & Input (User Favorite - Preserved) */
+        .bottom-wrapper { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(5,5,5,0.95); border-top: 3px solid var(--deep-red); display: flex; flex-direction: column; z-index: 2000; padding-bottom: calc(var(--safe-bottom) + 5px); box-shadow: 0 -10px 40px rgba(0,0,0,0.9); backdrop-filter: blur(12px); }
+        .status-container-wrapper { margin: 0 auto; width: 94%; max-width: 800px; transform: translateY(-50%); margin-bottom: -22px; pointer-events: none; }
+        .status-interactive { pointer-events: auto; display: inline-block; width: 100%; }
+        /* 状态栏核心样式 - 保持原样 */
+        .status-card-bg { background-color: #dcd0a4; background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cstyle%3E @keyframes blink %7B 0%25, 90%25, 100%25 %7B transform: scaleY(1); %7D 95%25 %7B transform: scaleY(0.1); %7D %7D .eye-group %7B transform-origin: 50px 55px; animation: blink 4s infinite; %7D %3C/style%3E%3Cg%3E%3Crect x='42' y='5' width='16' height='18' fill='black'/%3E%3Crect x='35' y='23' width='30' height='3' fill='black' rx='1'/%3E%3Cpath d='M50 25 L85 85 L15 85 Z' fill='%23F2C643' stroke='black' stroke-width='2'/%3E%3Cg class='eye-group'%3E%3Cpath d='M50 40 Q65 40 65 55 Q65 70 50 70 Q35 70 35 55 Q35 40 50 40 Z' fill='white' stroke='black' stroke-width='1'/%3E%3Crect x='49' y='43' width='2' height='24' fill='black'/%3E%3C/g%3E%3Crect x='49' y='43' width='2' height='24' fill='black' style='opacity:0'/%3E%3Cpath d='M50 75 L40 70 L40 80 Z M50 75 L60 70 L60 80 Z' fill='black'/%3E%3C/g%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: center center; background-size: 80%; background-blend-mode: multiply; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .mind-glow { color: red; font-family: var(--font-pixel); word-break: break-all; animation: glowRed 0.8s infinite alternate; font-size: 0.9em; font-weight: bold; }
+        @keyframes glowRed { 0% { text-shadow: 0 0 2px red; opacity: 0.7; } 100% { text-shadow: 0 0 8px red, 0 0 15px red; opacity: 1; color: #fff; } }
+
+        .input-area { padding: 12px 15px; display: flex; gap: 10px; max-width: 800px; margin: 0 auto; width: 100%; align-items: flex-end; }
+        textarea { flex: 1; height: 50px; max-height: 120px; background: #111; border: 1px solid #333; color: var(--bill-yellow); padding: 14px; resize: none; outline: none; font-family: var(--font-pixel); font-size: 16px; border-radius: 12px; transition: border 0.2s; }
+        textarea:focus { border-color: var(--bill-yellow); background: #000; box-shadow: 0 0 10px rgba(242, 198, 67, 0.1); }
+        #sendBtn { width: 70px; height: 50px; background: var(--deep-red); color: white; border: none; cursor: pointer; border-radius: 12px; font-family: var(--font-ui); letter-spacing: 1px; font-size: 1em; transition: 0.2s; font-weight: bold; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 0 #500; }
+        #sendBtn:active { transform: translateY(4px); box-shadow: 0 0 0 #500; }
+        #sendBtn:disabled { background: #333; box-shadow: none; color: #666; transform: none; }
+
+        /* Modals */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { background: #090909; border: 2px solid var(--bill-yellow); padding: 25px; width: 90%; max-width: 420px; color: #eee; position: relative; box-shadow: 0 0 50px rgba(255, 215, 0, 0.1); max-height: 85vh; overflow-y: auto; border-radius: 16px; font-family: var(--font-ui); animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes modalPop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .close-modal { position: absolute; top: 15px; right: 20px; cursor: pointer; color: var(--bill-yellow); font-size: 1.5em; font-weight: bold; transition: transform 0.2s; }
+        .close-modal:hover { transform: rotate(90deg); }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 0.85em; color: var(--bill-yellow); text-transform: uppercase; font-weight: bold; letter-spacing: 1px;}
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 12px; background: #000; border: 1px solid #333; color: white; font-family: var(--font-pixel); font-size: 1em; border-radius: 8px; transition: border 0.2s; }
+        .form-group input:focus { border-color: var(--bill-yellow); }
+        .slider-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+        .slider-val { float: right; color: var(--bill-yellow); font-family: monospace; }
+        input[type=range] { width: 100%; accent-color: var(--bill-yellow); height: 6px; background: #333; border-radius: 3px; appearance: none; }
+        
+        .action-btn { width: 100%; padding: 14px; background: var(--bill-yellow); border: none; cursor: pointer; font-weight: bold; margin-top: 10px; color: black; font-size: 1.1em; text-transform: uppercase; border: 2px solid black; box-shadow: 4px 4px 0 #000; border-radius: 4px; font-family: var(--font-ui); transition: 0.1s; }
+        .action-btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 #000; }
+
+        /* VoidGram (INS) */
+        .insta-card { background: #090909; border: 1px solid #222; border-radius: 12px; overflow: hidden; margin-top: 20px; font-family: var(--font-ui); animation: popIn 0.3s ease; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        .insta-header { padding: 12px; display: flex; align-items: center; border-bottom: 1px solid #1a1a1a; }
+        .insta-avatar { width: 40px; height: 40px; background: var(--bill-yellow); border-radius: 50%; border: 2px solid #000; margin-right: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+        .insta-name { font-weight: bold; color: #eee; }
+        .insta-loc { font-size: 0.75em; color: #666; }
+        .insta-text-body { padding: 30px 20px; background: #000; color: #eee; font-size: 1.1em; font-family: var(--font-pixel); border-bottom: 1px solid #1a1a1a; min-height: 100px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.5; position: relative; }
+        .insta-text-body::before { content:'"'; font-family: serif; font-size: 4em; position: absolute; top:0; left: 10px; color: #222; }
+        .insta-actions { padding: 12px; display: flex; gap: 20px; font-size: 1.5em; color: #fff; border-bottom: 1px solid #111; }
+        .insta-comments { background: #050505; padding: 12px; max-height: 250px; overflow-y: auto; }
+        .comment-row { margin-bottom: 10px; font-size: 0.9em; color: #bbb; line-height: 1.4; }
+        .bill-reply { border-left: 3px solid var(--bill-yellow); padding-left: 10px; margin-top: 8px; color: var(--bill-yellow); font-family: var(--font-pixel); font-size: 0.95em; }
+        .reply-box { display: flex; gap: 8px; margin-top: 15px; padding-top: 15px; border-top: 1px solid #222; }
+        .reply-input { flex: 1; background: #111; border: 1px solid #333; color: white; padding: 10px; font-size: 0.9em; border-radius: 6px; }
+        .reply-btn { background: #333; color: white; border: none; padding: 0 15px; cursor: pointer; border-radius: 6px; font-size: 0.8em; font-weight: bold; }
+
+        /* Game & XP Styles (Preserved) */
+        .winxp-modal { background: #c0c0c0; border: 2px solid; border-color: #dfdfdf #404040 #404040 #dfdfdf; box-shadow: 10px 10px 0 rgba(0,0,0,0.5); font-family: "Tahoma", sans-serif; color: black; padding: 3px; max-width: 90%; width: 400px; position: relative; overflow: hidden; }
+        .tv-static { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.15; z-index: 10; background-image: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3E%3C/svg%3E'); animation: staticAnim 0.5s steps(5) infinite; }
+        .xp-title-bar { background: linear-gradient(to right, #000080, #1084d0); color: white; padding: 4px 8px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; font-size: 14px; letter-spacing: 1px; }
+        .xp-close { background: #c75050; color: white; border: 1px solid #fff; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; }
+        .xp-content { padding: 20px; text-align: center; position: relative; z-index: 20; min-height: 300px; display: flex; flex-direction: column; justify-content: center; }
+        .xp-btn { background: #d4d0c8; border: 2px solid; border-color: #fff #404040 #404040 #fff; padding: 8px 16px; font-weight: bold; cursor: pointer; margin: 5px; font-family: var(--font-pixel); font-size: 1.1em; transition: 0.1s; width: 80%; }
+        .xp-btn:active { border-color: #404040 #fff #fff #404040; transform: translate(1px, 1px); }
+        
+        /* Typing Indicator */
+        #typing-indicator { display: none; align-self: flex-start; background: var(--bill-yellow); color: black; border: 2px solid black; padding: 8px 14px; border-radius: 12px; transform: rotate(-1deg); margin-bottom: 10px; font-weight: bold; font-size: 0.8em; margin-left: 5px; font-family: var(--font-ui); box-shadow: 4px 4px 0 rgba(0,0,0,0.5); }
+        .blink-dot { animation: blink 1s infinite alternate; }
+        
+        /* Don't Blink & RPS Specifics */
+        .rps-display { font-size: 4em; margin: 20px 0; height: 80px; }
+        .rps-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 20px; }
+        .rps-btn { aspect-ratio: 1; border-radius: 0; background: #e0e0e0; border: 2px solid #000; font-size: 2em; cursor: pointer; }
+        .punish-text { color: red; font-family: 'Impact'; font-size: 1.5em; animation: shake 0.2s infinite; display: none; margin-top: 10px; }
+        #eye-target { width: 80px; height: 80px; background: white; border-radius: 50%; border: 3px solid black; position: absolute; cursor: crosshair; z-index: 100; display: flex; align-items: center; justify-content: center; transition: transform 0.05s; }
+        #eye-pupil { width: 20px; height: 20px; background: black; border-radius: 50%; animation: blink-fast 3s infinite; }
+        @keyframes blink-fast { 0%,90%,100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+        .creepy-text { position: fixed; color: red; font-family: var(--font-pixel); font-weight: bold; pointer-events: none; z-index: 10001; text-shadow: 2px 2px 0 #000; opacity: 0; animation: fadeInText 0.5s forwards; font-size: 1.2em; }
+        @keyframes fadeInText { to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="crt-overlay"></div>
+    <div class="noise-overlay"></div>
+    <div class="watermark">@jianyuu1 仅限非商业用途 · 纯属娱乐 · 请勿当真</div>
+    <div id="bg-layer"></div>
+
+    <div id="disclaimerModal" class="modal" style="display: flex;">
+        <div class="modal-content" style="border-color: red; border-width: 4px; max-width: 500px;">
+            <h2 style="color: red; font-family: 'Impact', var(--font-ui); text-align: center; font-size: 2.2em; margin-top:0;">⚠️ 灵魂契约</h2>
+            <div style="font-family: var(--font-pixel); font-size: 0.85em; color: #aaa; margin: 20px 0; line-height: 1.6; border: 1px dashed #444; padding: 15px; background: rgba(0,0,0,0.3);">
+                <p><strong>条款 1: 实体</strong><br>正在与虚拟实体交互。虚构，请勿当真。</p>
+                <p><strong>条款 2: 限制</strong><br>仅限 16 岁以上。</p>
+                <p><strong>条款 3: 数据</strong><br>API 密钥仅本地存储。无外部数据收集。</p>
+            </div>
+            <button class="action-btn" style="background: linear-gradient(45deg, #ff0000, #ff4400); color: white; text-shadow: 2px 2px 0 #000;" onclick="acceptDisclaimer()">🔥 我接受交易 🔥</button>
+        </div>
+    </div>
+
+    <div class="top-bar">
+        <button class="nav-btn" onclick="SFX.click(); openGameMenu()" style="border-color: var(--bill-yellow); color: var(--bill-yellow); font-weight: bold;">
+            <svg viewBox="0 0 24 24"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg> 
+            GAME.EXE
+        </button>
+        <button class="nav-btn" onclick="SFX.click(); openMoments()"><div id="moment-badge" class="badge"></div><svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg> 朋友圈</button>
+        <button class="nav-btn" onclick="SFX.click(); document.getElementById('bgInput').click()"><svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg> 背景</button>
+        <input type="file" id="bgInput" accept="image/*" style="display:none" onchange="uploadBg()">
+        <button class="nav-btn" onclick="SFX.click(); openModal('memoryModal')"><svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/></svg> 设定</button>
+        <button class="nav-btn" onclick="SFX.click(); openModal('settingsModal')"><svg viewBox="0 0 24 24"><path d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5 3.5z"/></svg> 设置</button>
+        <button class="nav-btn danger" onclick="SFX.click(); clearAllData()"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+    </div>
+
+    <div id="chat-container">
+        <div id="typing-indicator">
+            <span>👁️</span> <span>DECODING</span>
+            <span class="blink-dot">.</span><span class="blink-dot" style="animation-delay: 0.2s">.</span><span class="blink-dot" style="animation-delay: 0.4s">.</span>
+        </div>
+    </div>
+
+    <div class="bottom-wrapper">
+        <div class="status-container-wrapper">
+            <div class="status-interactive" style="font-family: var(--font-bill); perspective: 1000px;">
+                <details style="width: 100%; transition: all 0.3s;" open>
+                    <summary onclick="SFX.click()" style="background: #fff; color: #333; border-radius: 25px; padding: 6px 20px; text-align: center; font-weight: bold; cursor: pointer; list-style: none; position: relative; box-shadow: 0 0 0 3px var(--bill-yellow); border: 2px dashed #000; user-select: none; outline: none; margin-bottom: 10px; animation: float-cute 3s infinite ease-in-out; font-size: 1em;">
+                        <span style="color: #FFA500;">★</span> !Poke Billy! <span style="color: #FFA500;">★</span>
+                    </summary>
+                    <div class="status-card-bg" style="padding: 12px; border: 3px solid #1a1a1a; position: relative; overflow: hidden;">
+                        <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%); background-size: 100% 3px; pointer-events: none; z-index: 5; animation: crt-scan 10s linear infinite;"></div>
+                        <div style="position: relative; z-index: 6; display: flex; flex-direction: column; gap: 6px;">
+                            <div style="display: flex; gap: 8px; transform: rotate(-1deg);">
+                                <div style="background: #fff; color: #000; padding: 2px 6px; font-family: 'Courier New'; border: 1px dashed #333; flex: 1; font-size: 0.8em;">
+                                    <b style="background: #000; color: #fff;">LOC:</b> <span id="bill-loc">THERAPRISM</span>
+                                </div>
+                                <div style="background: var(--bill-yellow); color: #000; padding: 2px 6px; border: 1px solid #000; font-weight: bold; font-size: 0.8em;">
+                                    TIME: <span id="bill-time">ETERNITY</span>
+                                </div>
+                            </div>
+                            <div style="background: #e0e0e0; border: 2px solid #555; padding: 4px; font-size: 0.75em; font-family: 'Courier New'; color: #222;">
+                                <span style="background: #333; color: #fff; padding: 0 3px;">FORM:</span> <span id="bill-form">2D_ERROR</span>
+                                <span style="margin-left:5px; background: #333; color: #fff; padding: 0 3px;">ACTN:</span> <span style="font-style: italic;" id="bill-actn">LOOMING</span>
+                            </div>
+                            <div style="text-align: right; font-family: 'Impact', var(--font-ui); color: var(--deep-red); font-size: 1.2em; transform: rotate(-1deg);">
+                                MOOD: <span id="bill-mood">👁️ 监视中</span>
+                            </div>
+                            <details style="margin-top: 5px;">
+                                <summary style="font-size: 0.75em; color: #444; cursor: pointer; font-family: monospace;">[ 展开潜意识 ]</summary>
+                                <div style="background: #000; border: 1px solid red; padding: 8px; margin-top: 5px;">
+                                    <span id="bill-mind" class="mind-glow">现实是一具尸体</span>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <textarea id="userInput" placeholder="凡人，说出你的想法..." onkeydown="if(event.keyCode===13 && !event.shiftKey){event.preventDefault(); startChat();}"></textarea>
+            <button id="sendBtn" onclick="startChat()">发送</button>
+        </div>
+    </div>
+
+    <div id="gameModal" class="modal">
+        <div class="winxp-modal">
+            <div class="tv-static"></div>
+            <div class="xp-title-bar">
+                <span>C:\Theraprism\Games\PAIN.EXE</span>
+                <span class="xp-close" onclick="SFX.click(); closeModal('gameModal')">X</span>
+            </div>
+            <div class="xp-content" id="game-menu-view">
+                <button class="xp-btn" onclick="SFX.click(); startRPS()">命运猜拳 (R.P.S.)</button>
+                <button class="xp-btn" onclick="SFX.click(); startDontBlink()">别眨眼 (Don't Blink)</button>
+            </div>
+            <div class="xp-content" id="rps-view" style="display:none;">
+                <h3 style="margin:0; font-family:'Impact'">CHOOSE YOUR FATE</h3>
+                <div class="rps-display" id="rps-result">🎲</div>
+                <div id="rps-punish-warn" class="punish-text">⚠️ PUNISHMENT LOADING...</div>
+                <div class="rps-controls" id="rps-ctrls">
+                    <button class="rps-btn" onclick="playRPSRound('rock')">✊</button>
+                    <button class="rps-btn" onclick="playRPSRound('scissors')">✌️</button>
+                    <button class="rps-btn" onclick="playRPSRound('paper')">🖐️</button>
+                </div>
+                <button class="xp-btn" style="margin-top:20px; font-size:0.8em" onclick="SFX.click(); openGameMenu()">BACK</button>
+            </div>
+            <div class="xp-content" id="blink-view" style="display:none; cursor: none;">
+                <div style="position: absolute; top:10px; left:10px; color:red; font-weight:bold; font-family:monospace; z-index:200;">
+                    TIME: <span id="blink-timer">20.00</span>s<br>
+                    HITS: <span id="blink-hits">0</span>/<span id="blink-target">???</span>
+                </div>
+                <div id="eye-target" onmousedown="clickEye()">
+                    <div id="eye-pupil"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="SFX.click(); closeModal('settingsModal')">✕</span>
+            <h2 style="font-family:'Impact', var(--font-ui); color:var(--bill-yellow)">📡 信号设置</h2>
+            
+            <div class="form-group">
+                <label>API 端点地址</label>
+                <input type="text" id="apiEndpoint" placeholder="https://api.openai.com/v1/chat/completions">
+            </div>
+            <div class="form-group">
+                <label>API 密钥 (Secret Key)</label>
+                <input type="password" id="apiKey" placeholder="sk-..." oninput="updateKeyDirectly(this.value)">
+            </div>
+            <div class="form-group">
+                <label>模型 ID</label>
+                <div style="display:flex; gap:5px;">
+                    <select id="modelSelect" onchange="document.getElementById('modelInput').value=this.value; SFX.click();" style="width: 50px;">
+                        <option value="" disabled selected>▼</option>
+                    </select>
+                    <input type="text" id="modelInput" placeholder="gpt-3.5-turbo">
+                    <button onclick="fetchModels(); SFX.click()" style="width:50px; background:#333; color:white; border:1px solid #555; cursor:pointer;">↻</button>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <div class="slider-group">
+                    <label>温度 (混乱度) <span class="slider-val" id="val-temp">1.3</span></label>
+                    <input type="range" id="tempSlider" min="0" max="2" step="0.1" value="1.3" oninput="document.getElementById('val-temp').innerText=this.value">
+                </div>
+                <div class="slider-group">
+                    <label>Top P (创造力) <span class="slider-val" id="val-topp">1.0</span></label>
+                    <input type="range" id="topPSlider" min="0" max="1" step="0.05" value="1.0" oninput="document.getElementById('val-topp').innerText=this.value">
+                </div>
+            </div>
+            <button class="action-btn" onclick="SFX.click(); closeModal('settingsModal')">保存配置</button>
+        </div>
+    </div>
+
+    <div id="memoryModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="SFX.click(); closeModal('memoryModal')">✕</span>
+            <h2 style="font-family:'Impact', var(--font-ui); color:var(--bill-yellow)">📁 世界设定</h2>
+            <div class="form-group">
+                <label>你是谁？(背景故事/Lore)</label>
+                <textarea id="userMemory" style="height: 120px;" maxlength="6000" placeholder="例如：我是福特·派恩斯。我被困在多元宇宙中..."></textarea>
+                <div style="text-align:right; font-size:0.7em; color:#555;"><span id="charCount">0</span>/6000</div>
+            </div>
+            <div class="form-group">
+                <label>上下文深度</label>
+                <input type="range" id="ctxSlider" min="10" max="100" value="40" oninput="updateCtxLabel(this.value)">
+                <div style="text-align:right; font-size:0.8em; color:var(--bill-yellow);">最近 <span id="ctxLabel">40</span> 条消息</div>
+            </div>
+            <button class="action-btn" onclick="SFX.click(); closeModal('memoryModal')">更新记忆</button>
+        </div>
+    </div>
+
+    <div id="momentsModal" class="modal">
+        <div class="modal-content" style="background: #000; border: 1px solid #333; max-width: 420px; height: 80vh; display: flex; flex-direction: column;">
+            <span class="close-modal" onclick="SFX.click(); closeModal('momentsModal')">✕</span>
+            <div style="text-align: center; padding-bottom: 10px; flex-shrink: 0;">
+                <h2 style="font-family:'Impact', var(--font-ui); color: white; margin:0;">虚空 INS</h2>
+                <div style="font-size: 0.7em; color: #666;">自动同步多元宇宙信号...</div>
+            </div>
+            <div id="moments-feed" style="flex: 1; overflow-y: auto; padding-right: 5px;">
+                <div style="text-align: center; color: #444; padding-top: 50px;">
+                    <div style="font-size: 2em; animation: blink 0.5s infinite;">👁️</div>
+                    <p>Bill 还没发朋友圈...</p>
+                    <p style="font-size:0.8em">发送消息后自动刷新</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 音效系统 (AudioContext Synthesis) ---
+        const SFX = {
+            ctx: null,
+            init: () => { if(!SFX.ctx) SFX.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            playTone: (freq, type, dur, vol=0.1) => {
+                if(!SFX.ctx) return;
+                const osc = SFX.ctx.createOscillator();
+                const gain = SFX.ctx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, SFX.ctx.currentTime);
+                gain.gain.setValueAtTime(vol, SFX.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, SFX.ctx.currentTime + dur);
+                osc.connect(gain); gain.connect(SFX.ctx.destination);
+                osc.start(); osc.stop(SFX.ctx.currentTime + dur);
+            },
+            type: () => SFX.playTone(800 + Math.random()*400, 'square', 0.05, 0.05),
+            click: () => SFX.playTone(400, 'sine', 0.1, 0.1),
+            send: () => { SFX.playTone(600, 'triangle', 0.1); setTimeout(()=>SFX.playTone(1200, 'triangle', 0.2), 100); },
+            receive: () => { SFX.playTone(200, 'sawtooth', 0.3); setTimeout(()=>SFX.playTone(100, 'sawtooth', 0.5), 100); },
+            glitch: () => { 
+                for(let i=0; i<5; i++) setTimeout(() => SFX.playTone(Math.random()*1000, 'sawtooth', 0.1, 0.1), i*50);
+            }
+        };
+
+        const STORAGE_KEYS = {
+            CONFIG: 'bill_cfg_v7',
+            HISTORY: 'bill_history_v7', // 改为只存 JSON 数据
+            POSTS: 'bill_posts_v7',
+            BG_IMG: 'bill_bg_img'
+        };
+
+        let config = JSON.parse(localStorage.getItem(STORAGE_KEYS.CONFIG)) || {
+            endpoint: 'https://api.openai.com/v1/chat/completions',
+            key: '',
+            memory: '',
+            model: 'gpt-3.5-turbo',
+            ctxLimit: 40,
+            temperature: 1.3,
+            top_p: 1.0
+        };
+        // 核心修改：只存 JSON，不存 HTML
+        let history = JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY)) || [];
+        let postsData = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS)) || [];
+
+        const els = {
+            ep: document.getElementById('apiEndpoint'),
+            k: document.getElementById('apiKey'),
+            mem: document.getElementById('userMemory'),
+            mod: document.getElementById('modelInput'),
+            ctx: document.getElementById('ctxSlider'),
+            temp: document.getElementById('tempSlider'),
+            topp: document.getElementById('topPSlider'),
+            chat: document.getElementById('chat-container'),
+            typing: document.getElementById('typing-indicator'),
+            input: document.getElementById('userInput'),
+            sendBtn: document.getElementById('sendBtn'),
+            feed: document.getElementById('moments-feed')
+        };
+
+        // --- 初始化 & 恢复 ---
+        function init() {
+            // Config Restore
+            els.ep.value = config.endpoint;
+            els.k.value = config.key;
+            els.mem.value = config.memory;
+            els.mod.value = config.model;
+            els.ctx.value = config.ctxLimit;
+            els.temp.value = config.temperature;
+            els.topp.value = config.top_p;
+            
+            document.getElementById('val-temp').innerText = els.temp.value;
+            document.getElementById('val-topp').innerText = els.topp.value;
+            document.getElementById('ctxLabel').innerText = config.ctxLimit;
+            document.getElementById('charCount').innerText = els.mem.value.length;
+
+            // Chat History Restore (From JSON to UI)
+            if(history.length === 0) {
+                // Initial Welcome
+                renderMessageStatic('bill', "Hey, 看看是谁终于学会用手机了。<br>欢迎来到“疗养棱镜”，肉球。我很无聊，快来取悦我！");
+            } else {
+                history.forEach(msg => {
+                    if(msg.role !== 'system') {
+                        // 过滤掉我们自己加的状态标签
+                        let cleanContent = msg.content.replace(/<LOC>.*?<\/MIND>/g, '').trim();
+                        // 拆分可能存在的多个气泡 (历史兼容)
+                        let bubbles = cleanContent.split('###SPLIT###');
+                        bubbles.forEach(b => {
+                            if(b.trim()) renderMessageStatic(msg.role === 'user' ? 'user' : 'bill', b.trim());
+                        });
+                    }
+                });
+            }
+
+            // Posts Restore
+            if(postsData.length > 0) renderPosts();
+            
+            let savedBG = localStorage.getItem(STORAGE_KEYS.BG_IMG);
+            if(savedBG) document.getElementById('bg-layer').style.backgroundImage = `url(${savedBG})`;
+        }
+
+        function saveData() {
+            config.endpoint = els.ep.value.trim();
+            config.key = els.k.value.trim();
+            config.memory = els.mem.value.trim();
+            config.model = els.mod.value.trim();
+            config.ctxLimit = parseInt(els.ctx.value);
+            config.temperature = parseFloat(els.temp.value);
+            config.top_p = parseFloat(els.topp.value);
+            localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(config));
+            localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
+            localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(postsData));
+        }
+
+        // --- 静态渲染消息 (不带打字机) ---
+        function renderMessageStatic(role, content) {
+            let d = document.createElement('div');
+            d.className = `message ${role==='user'?'user-msg':'bill-msg'}`;
+            let inner = role === 'user' 
+                ? `${content}<button class="del-btn" onclick="deleteMessage(this)">❌</button>`
+                : `<div class="msg-header"><span>BILL CIPHER</span><span>ADMIN</span></div><div class="msg-content">${content}</div><button class="del-btn" onclick="deleteMessage(this)">❌</button>`;
+            d.innerHTML = inner;
+            els.chat.insertBefore(d, els.typing);
+            els.chat.scrollTop = els.chat.scrollHeight;
+        }
+
+        // --- 动态渲染消息 (带打字机) ---
+        async function renderMessageTyping(content) {
+            let bubble = document.createElement('div');
+            bubble.className = 'message bill-msg';
+            bubble.innerHTML = `<div class="msg-header"><span>BILL CIPHER</span><span>ADMIN</span></div><div class="msg-content"></div><button class="del-btn" onclick="deleteMessage(this)">❌</button>`;
+            els.chat.insertBefore(bubble, els.typing);
+            els.chat.scrollTop = els.chat.scrollHeight;
+            SFX.receive();
+            await typeWriter(bubble.querySelector('.msg-content'), content);
+        }
+
+        function typeWriter(el, txt) { 
+            return new Promise(r => { 
+                let i=0; 
+                el.innerHTML='<span class="cursor">_</span>'; 
+                function t() { 
+                    if(i<txt.length) { 
+                        el.innerHTML=txt.substring(0,i+1)+'<span class="cursor">_</span>'; 
+                        i++; 
+                        if(i%3===0) SFX.type(); // 每3个字响一次，避免太吵
+                        els.chat.scrollTop = els.chat.scrollHeight;
+                        setTimeout(t, 20); 
+                    } else { 
+                        el.innerHTML=txt; 
+                        r(); 
+                    } 
+                } 
+                t(); 
+            }); 
+        }
+
+        function deleteMessage(btn) { 
+            // 删除 DOM
+            const msgDiv = btn.closest('.message');
+            // 计算索引来删除 History 中的数据比较麻烦，这里采用简化方案：
+            // 重置 History 比较复杂，因为 DOM 和 History 并非一一对应（因为 Split 气泡）。
+            // 简单方案：视觉删除，不影响 History（因为 Context 是取最新的）。
+            // 或者：直接清空 History。这里选择视觉删除。
+            msgDiv.remove(); 
+            SFX.click();
+        }
+
+        function clearAllData() { if(confirm("BILL: 真的要清除所有记忆吗？")) { localStorage.clear(); location.reload(); } }
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function openMoments() { 
+            document.getElementById('momentsModal').style.display = 'flex'; 
+            document.getElementById('moment-badge').style.display = 'none';
+        }
+        function closeModal(id) { 
+            document.getElementById(id).style.display = 'none'; 
+            stopDontBlinkGame();
+            saveData(); 
+        }
+        function acceptDisclaimer() { 
+            SFX.init(); 
+            SFX.glitch();
+            document.getElementById('disclaimerModal').style.display = 'none'; 
+        }
+        function uploadBg() { const f = document.getElementById('bgInput').files[0]; if(f){ const r=new FileReader(); r.onload=(e)=>{document.getElementById('bg-layer').style.backgroundImage=`url(${e.target.result})`; localStorage.setItem(STORAGE_KEYS.BG_IMG, e.target.result);}; r.readAsDataURL(f);}}
+        function updateKeyDirectly(val) { config.key = val.trim(); saveData(); }
+        function updateCtxLabel(v) { document.getElementById('ctxLabel').innerText = v; }
+        els.mem.addEventListener('input', function() { document.getElementById('charCount').innerText = this.value.length; });
+        function fixUrl(url) { let c = url.trim().replace(/\/$/, ""); return c.includes('/chat/completions') ? c : (c.includes('/v1') ? c+'/chat/completions' : c+'/v1/chat/completions'); }
+
+        async function fetchModels() {
+            const k = els.k.value.trim(); if(!k){alert("密钥缺失");return;}
+            const btn = event.target; btn.innerText="...";
+            let baseUrl = config.endpoint.replace(/\/chat\/completions$/, "").replace(/\/$/, "");
+            if (!baseUrl.endsWith('/v1')) baseUrl += '/v1';
+            try {
+                const res = await fetch(baseUrl + '/models', {headers:{'Authorization':`Bearer ${k}`}});
+                const d = await res.json();
+                const sel = document.getElementById('modelSelect'); sel.innerHTML='<option value="" disabled selected>▼</option>';
+                if(d.data) d.data.forEach(m=>{
+                    if(m.id.includes('gpt') || m.id.includes('claude')) { // 简单过滤
+                        let o=document.createElement('option'); o.value=m.id; o.innerText=m.id; sel.appendChild(o);
+                    }
+                });
+                alert("模型列表已更新");
+            } catch(e){ alert("获取失败，请手动输入"); } finally{btn.innerText="↻";}
+        }
+
+        // --- 核心聊天逻辑 ---
+        async function startChat() {
+            SFX.init();
+            const text = els.input.value.trim();
+            if(!text) return;
+            const key = config.key || els.k.value.trim();
+            if(!key) { alert("⚠️ 密钥缺失"); openModal('settingsModal'); return; }
+
+            SFX.send();
+            renderMessageStatic('user', text);
+            els.input.value = '';
+
+            // System Prompt: 强制短句和状态栏
+            const sysPrompt = `
+            > ROLE: Bill Cipher (Gravity Falls). Inmate #325.
+            > LANGUAGE: Chinese (中文) mixed with English slang/interjections.
+            > FORMAT RULES (STRICT):
+            1. Start response with this EXACT status block:
+               <LOC>location</LOC><TIME>time</TIME><CLOTH>form</CLOTH><ACTN>action</ACTN><MOOD>emoji mood</MOOD><MIND>creepy short thought</MIND>
+            2. After status, provide 2 to 5 SHORT sentences.
+            3. Separate EACH sentence/bubble with "###SPLIT###".
+            4. Be rude, chaotic, god-complex. Break 4th wall.
+            
+            Example:
+            <LOC>PRISM</LOC><TIME>NEVER</TIME><CLOTH>PYRAMID</CLOTH><ACTN>FLOATING</ACTN><MOOD>👁️ BORED</MOOD><MIND>PAIN IS HILARIOUS</MIND>
+            Oh boy, look who it is! ###SPLIT###
+            Did you miss me? 哈哈哈哈！ ###SPLIT###
+            Your screen looks greasy, kid.
+            `;
+
+            // 构建消息历史 (Respect Context Limit)
+            let contextMsgs = history.slice(-config.ctxLimit);
+            let msgs = [
+                { role: "system", content: sysPrompt }, 
+                { role: "system", content: `[USER WORLD BOOK/LORE]: ${config.memory}` }, 
+                ...contextMsgs,
+                { role: "user", content: text }
+            ];
+
+            els.sendBtn.disabled = true; els.sendBtn.innerText = "...";
+            els.typing.style.display = 'flex'; els.chat.scrollTop = els.chat.scrollHeight;
+
+            try {
+                const res = await fetch(fixUrl(config.endpoint), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+                    body: JSON.stringify({ 
+                        model: config.model, 
+                        messages: msgs, 
+                        max_tokens: 800, 
+                        temperature: config.temperature,
+                        top_p: config.top_p 
+                    })
+                });
+                const data = await res.json();
+                if(data.error) throw new Error(data.error.message);
+                const raw = data.choices[0].message.content;
+                
+                // 保存原始历史
+                history.push({ role: "user", content: text });
+                history.push({ role: "assistant", content: raw });
+                // 限制本地存储长度，防止溢出，但利用 API 时的 slice 保持了上下文
+                if(history.length > 100) history = history.slice(-100); 
+
+                await processResponse(raw);
+                
+                // 触发朋友圈更新
+                refreshVoidGram();
+
+            } catch(e) { 
+                renderMessageStatic('bill', `[ERROR]: ${e.message}`); 
+            } finally { 
+                els.sendBtn.disabled = false; els.sendBtn.innerText = "发送"; 
+                els.typing.style.display = 'none'; 
+                saveData(); 
+            }
+        }
+
+        async function processResponse(text) {
+            let clean = text;
+            let state = {};
+            // 提取状态
+            ['LOC','TIME','CLOTH','ACTN','MOOD','MIND'].forEach(t => {
+                let m = clean.match(new RegExp(`<${t}>(.*?)</${t}>`, 'i'));
+                if(m) { state[t.toLowerCase()] = m[1]; clean = clean.replace(m[0], ''); }
+            });
+            updateStatus(state);
+            
+            // 拆分气泡
+            let parts = clean.split('###SPLIT###');
+            for(let p of parts) {
+                if(!p.trim()) continue;
+                await renderMessageTyping(p.trim());
+            }
+        }
+
+        function updateStatus(s) {
+            if(s.loc) document.getElementById('bill-loc').innerText = s.loc;
+            if(s.time) document.getElementById('bill-time').innerText = s.time;
+            if(s.cloth) document.getElementById('bill-form').innerText = s.cloth;
+            if(s.actn) document.getElementById('bill-actn').innerText = s.actn;
+            if(s.mood) document.getElementById('bill-mood').innerText = s.mood;
+            if(s.mind) document.getElementById('bill-mind').innerText = s.mind;
+        }
+
+        // --- 朋友圈 VoidGram 逻辑 (Auto Update) ---
+        async function refreshVoidGram() {
+            const k = config.key; 
+            if(!k) return;
+            document.getElementById('moment-badge').style.display = 'block';
+
+            const randomNetizens = ["PizzaRat", "Sixer_Fan", "MabelJuice", "TimeBaby_Official", "Gideon_Rises"];
+            const prompt = `
+            [TASK]: Generate 2 social media posts by Bill Cipher.
+            [LANG]: Chinese (中文) content, but maintain Bill's English tone/slang.
+            [TOPIC]: Complaining about the user, the chat, or the dimension.
+            [FORMAT]: Split with "|||". No numbers.
+            `;
+
+            try {
+                // 不阻塞主线程，后台生成
+                fetch(fixUrl(config.endpoint), {
+                    method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${k}` },
+                    body: JSON.stringify({ model: config.model, messages: [{role: "system", content: prompt}], max_tokens: 200 })
+                }).then(r=>r.json()).then(d => {
+                    const text = d.choices[0].message.content;
+                    const newPosts = text.split('|||').filter(p=>p.trim().length > 0);
+                    
+                    // 将新帖子加到前面
+                    newPosts.forEach(p => {
+                        postsData.unshift({
+                            content: p.trim(),
+                            user: "Bill_Cipher_Official ✅",
+                            likes: Math.floor(Math.random()*666),
+                            comments: [
+                                {u: randomNetizens[Math.floor(Math.random()*randomNetizens.length)], t: "L + Ratio"}
+                            ]
+                        });
+                    });
+                    // 保持最多 20 条
+                    if(postsData.length > 20) postsData = postsData.slice(0, 20);
+                    saveData();
+                    renderPosts();
+                });
+            } catch(e) { console.error("VoidGram Sync Fail", e); }
+        }
+
+        function renderPosts() {
+            els.feed.innerHTML = '';
+            postsData.forEach((post, index) => {
+                let card = document.createElement('div');
+                card.className = 'insta-card';
+                let commentsHTML = post.comments.map(c => 
+                    `<div class="comment-row"><span style="color:#888">${c.u}:</span> ${c.t}</div>`
+                ).join('');
+                
+                card.innerHTML = `
+                    <div class="insta-header">
+                        <div class="insta-avatar">👁️</div>
+                        <div>
+                            <div class="insta-name">${post.user}</div>
+                            <div class="insta-loc">Theraprism</div>
+                        </div>
+                    </div>
+                    <div class="insta-text-body">${post.content}</div>
+                    <div class="insta-actions">
+                        <span onclick="SFX.click(); this.innerText = this.innerText==='🤍'?'❤️':'🤍'">${post.liked?'❤️':'🤍'}</span>
+                        <span>💬 ${post.comments.length}</span>
+                    </div>
+                    <div class="insta-comments">
+                        ${commentsHTML}
+                        <div id="comments-area-${index}"></div>
+                        <div class="reply-box">
+                            <input type="text" class="reply-input" placeholder="回复 Bill..." id="input-${index}">
+                            <button class="reply-btn" onclick="submitReply(${index})">回复</button>
+                        </div>
+                    </div>
+                `;
+                els.feed.appendChild(card);
+            });
+        }
+
+        async function submitReply(idx) {
+            SFX.click();
+            const input = document.getElementById(`input-${idx}`);
+            const val = input.value.trim();
+            if(!val) return;
+            
+            // Add User Comment Locally
+            const area = document.getElementById(`comments-area-${idx}`);
+            const uDiv = document.createElement('div');
+            uDiv.className = 'comment-row';
+            uDiv.innerHTML = `<span style="color:#ccc">User:</span> ${val}`;
+            area.appendChild(uDiv);
+            
+            // Update Data
+            postsData[idx].comments.push({u: "User", t: val});
+            input.value = '';
+
+            // Bill Reply
+            const loadDiv = document.createElement('div');
+            loadDiv.className = 'bill-reply';
+            loadDiv.innerHTML = `Typing...`;
+            area.appendChild(loadDiv);
+
+            const prompt = `
+            [ROLE]: Bill Cipher.
+            [CONTEXT]: You posted "${postsData[idx].content}". User commented "${val}".
+            [TASK]: Reply to user. Roast them. Chinese + English slang. Short.
+            `;
+            
+            try {
+                const res = await fetch(fixUrl(config.endpoint), {
+                    method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${config.key}` },
+                    body: JSON.stringify({ model: config.model, messages: [{role: "system", content: prompt}], max_tokens: 100 })
+                });
+                const d = await res.json();
+                const reply = d.choices[0].message.content;
+                loadDiv.innerHTML = `<span style="color:var(--bill-yellow)">BILL:</span> ${reply}`;
+                postsData[idx].comments.push({u: "BILL", t: reply});
+                saveData();
+                SFX.receive();
+            } catch(e) { loadDiv.innerText = "Error."; }
+        }
+
+        // --- 游戏逻辑 (保持原样) ---
+        function openGameMenu() {
+            openModal('gameModal');
+            document.getElementById('game-menu-view').style.display = 'flex';
+            document.getElementById('rps-view').style.display = 'none';
+            document.getElementById('blink-view').style.display = 'none';
+        }
+
+        function startRPS() {
+            document.getElementById('game-menu-view').style.display = 'none';
+            document.getElementById('rps-view').style.display = 'block';
+            document.getElementById('rps-result').innerText = "🎲";
+            document.getElementById('rps-punish-warn').style.display = 'none';
+        }
+
+        function playRPSRound(userMove) {
+            SFX.click();
+            const resEl = document.getElementById('rps-result');
+            const btns = document.getElementById('rps-ctrls');
+            btns.style.pointerEvents = 'none'; btns.style.opacity = '0.5';
+            resEl.innerText = "🎲...";
+
+            setTimeout(() => {
+                const winRate = 0.3; 
+                const rng = Math.random(); 
+                let billMove, result;
+                if (rng < winRate) {
+                    if(userMove === 'rock') billMove = 'scissors'; else if(userMove === 'paper') billMove = 'rock'; else billMove = 'paper';
+                    result = 'WIN';
+                } else {
+                    if(userMove === 'rock') billMove = 'paper'; else if(userMove === 'paper') billMove = 'scissors'; else billMove = 'rock';
+                    result = 'LOSE';
+                }
+                const icon = billMove === 'rock' ? '✊' : (billMove === 'paper' ? '🖐️' : '✌️');
+                resEl.innerText = icon;
+
+                if (result === 'WIN') {
+                    document.body.classList.add('win-rage');
+                    SFX.glitch();
+                    setTimeout(() => document.body.classList.remove('win-rage'), 2000);
+                    setTimeout(() => { btns.style.pointerEvents='auto'; btns.style.opacity='1'; }, 1000);
+                } else {
+                    triggerPunishment();
+                    setTimeout(() => { btns.style.pointerEvents='auto'; btns.style.opacity='1'; }, 2000);
+                }
+            }, 600);
+        }
+
+        function triggerPunishment() {
+            SFX.playTone(100, 'sawtooth', 1.0);
+            const warnEl = document.getElementById('rps-punish-warn');
+            warnEl.style.display = 'block';
+            
+            const punishments = [
+                { name: "WORLD: NOIR", cls: "punish-bw" },
+                { name: "WORLD: INVERT", cls: "punish-invert" },
+                { name: "WORLD: QUAKE", cls: "punish-shake" },
+                { name: "WORLD: FLIPPED", cls: "punish-flip" },
+                { name: "WORLD: MYOPIA", cls: "punish-blur" }
+            ];
+
+            let count = 0;
+            let interval = setInterval(() => {
+                warnEl.innerText = "⚠️ " + punishments[Math.floor(Math.random()*punishments.length)].name;
+                count++;
+                if (count > 15) {
+                    clearInterval(interval);
+                    const finalP = punishments[Math.floor(Math.random()*punishments.length)];
+                    warnEl.innerText = "☠️ " + finalP.name;
+                    document.body.classList.add(finalP.cls);
+                    SFX.glitch();
+                    setTimeout(() => {
+                        document.body.classList.remove(finalP.cls);
+                        warnEl.style.display = 'none';
+                    }, 8000);
+                }
+            }, 80);
+        }
+
+        // Dont Blink Logic
+        let blinkTimer, textSpawner, gameActive = false;
+        let hits = 0, targetHits = 0;
+
+        function startDontBlink() {
+            document.getElementById('game-menu-view').style.display = 'none';
+            document.getElementById('blink-view').style.display = 'block';
+            hits = 0; targetHits = Math.floor(Math.random() * 51) + 20; 
+            document.getElementById('blink-target').innerText = targetHits;
+            document.getElementById('blink-hits').innerText = '0';
+            let timeLeft = 20.00;
+            const timerEl = document.getElementById('blink-timer');
+            gameActive = true;
+            document.querySelectorAll('.creepy-text').forEach(e => e.remove());
+            moveEye();
+            blinkTimer = setInterval(() => {
+                if(!gameActive) return;
+                timeLeft -= 0.05;
+                timerEl.innerText = timeLeft.toFixed(2);
+                if (timeLeft <= 0) endDontBlink(false);
+            }, 50);
+            let spawnRate = 800;
+            textSpawner = setTimeout(function spawnLoop() {
+                if(!gameActive) return;
+                spawnCreepyText();
+                if(spawnRate > 50) spawnRate *= 0.9; 
+                textSpawner = setTimeout(spawnLoop, spawnRate);
+            }, 800);
+        }
+        function moveEye() {
+            const eye = document.getElementById('eye-target');
+            const container = document.querySelector('.winxp-modal');
+            eye.style.left = Math.random() * (container.clientWidth - 85) + 'px';
+            eye.style.top = Math.random() * (container.clientHeight - 85) + 'px';
+        }
+        function clickEye() {
+            if(!gameActive) return;
+            hits++; document.getElementById('blink-hits').innerText = hits;
+            SFX.click(); moveEye();
+            if(hits >= targetHits) endDontBlink(true);
+        }
+        function spawnCreepyText() {
+            const phrases = ["WATCH", "RUN", "PAIN", "EYE", "HELP", "DIE", "BILL", "👁️", "NO", "STOP", "SLOW", "LAME"];
+            const t = document.createElement('div'); t.className = 'creepy-text';
+            t.innerText = phrases[Math.floor(Math.random() * phrases.length)];
+            t.style.left = Math.random() * (window.innerWidth - 100) + 'px';
+            t.style.top = Math.random() * (window.innerHeight - 50) + 'px';
+            t.style.fontSize = (Math.random() * 2 + 1) + 'em';
+            t.style.transform = `rotate(${Math.random()*60 - 30}deg)`;
+            document.body.appendChild(t);
+        }
+        function endDontBlink(won) {
+            stopDontBlinkGame();
+            if(won) alert("BILL: IMPRESSIVE!"); else alert("BILL: WEAK!");
+            openGameMenu();
+        }
+        function stopDontBlinkGame() {
+            gameActive = false; clearInterval(blinkTimer); clearTimeout(textSpawner);
+            document.querySelectorAll('.creepy-text').forEach(e => e.remove());
+        }
+
+        // Start
+        init();
+    </script>
+</body>
+</html>
